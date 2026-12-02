@@ -1,0 +1,30 @@
+# Credenciales
+.env
+.env.*
+!.env.example
+
+# Respaldos
+/respaldos/
+*_backup.sql
+*.sql.gz
+
+# Datos locales
+db_data/
+mysql_data/
+
+# Copias de configuracion
+docker-compose.yml.respaldo
+
+# Archivos temporales
+*.log
+*.tmp
+*.swp
+
+# Editores
+.vscode/
+.idea/
+.DS_Store
+
+docker-compose.yml.respaldo*
+
+.evn

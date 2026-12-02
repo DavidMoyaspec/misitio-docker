@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Landing Page - Registro de Usuarios</title>
+
+  <!-- Importar Google Icon Font -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <!-- Importar Materialize CSS CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+
+  <style>
+    body {
+      display: flex;
+      min-height: 100vh;
+      flex-direction: column;
+      background-color: #f5f5f5;
+    }
+    main {
+      flex: 1 0 auto;
+    }
+    .hero {
+      background: linear-gradient(135deg, #00897b, #004d40);
+      color: white;
+      padding: 40px 0;
+      margin-bottom: 30px;
+    }
+    .card-panel {
+      border-radius: 8px;
+    }
+    .table-container {
+      overflow-x: auto;
+    }
+    .btn-action {
+      margin: 0 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Encabezado / Hero Section -->
+  <header class="hero center-align">
+    <div class="container">
+      <h3 class="white-text"><i class="material-icons medium vertical-align-middle">assignment_ind</i> Registro de Usuarios</h3>
+      <p class="flow-text">Gestiona y almacena registros localmente de forma rápida y sencilla.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="row">
+      <!-- Formulario de Registro / Edición -->
+      <div class="col s12 l5">
+        <div class="card-panel z-depth-2">
+          <h5 id="form-title" class="teal-text text-darken-2">
+            <i class="material-icons left">person_add</i>Nuevo Registro
+          </h5>
+          <div class="divider" style="margin-bottom: 20px;"></div>
+
+          <form id="user-form">
+            <!-- Campo oculto para manejar la edición -->
+            <input type="hidden" id="user-id">
+
+            <div class="input-field">
+              <i class="material-icons prefix">account_circle</i>
+              <input id="nombre" type="text" class="validate" required>
+              <label for="nombre">Nombre Completo</label>
+            </div>
+
+            <div class="input-field">
+              <i class="material-icons prefix">email</i>
+              <input id="correo" type="email" class="validate" required>
+              <label for="correo">Correo Electrónico</label>
+            </div>
+
+            <div class="input-field">
+              <i class="material-icons prefix">phone</i>
+              <input id="telefono" type="tel" class="validate" required>
+              <label for="telefono">Teléfono</label>
+            </div>
+
+            <div class="row center-align" style="margin-top: 30px;">
+              <button type="submit" id="btn-submit" class="btn waves-effect waves-light teal darken-1">
+                Guardar <i class="material-icons right">send</i>
+              </button>
+              <button type="button" id="btn-cancel" class="btn-flat waves-effect red-text" style="display: none;">
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Tabla de Datos Guardados -->
+      <div class="col s12 l7">
+        <div class="card-panel z-depth-2">
+          <h5 class="teal-text text-darken-2">
+            <i class="material-icons left">list</i>Registros Almacenados
+          </h5>
+          <div class="divider" style="margin-bottom: 20px;"></div>
+
+          <div class="table-container">
+            <table class="striped highlight responsive-table">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Correo</th>
+                  <th>Teléfono</th>
+                  <th class="center-align">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body">
+                <!-- Se llena dinámicamente con JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div id="empty-message" class="center-align grey-text" style="padding: 20px 0;">
+            <p>No hay registros almacenados en LocalStorage.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="page-footer teal darken-3">
+    <div class="container center-align white-text" style="padding-bottom: 20px;">
+      © Landing Page con LocalStorage - Materialize CSS
+    </div>
+  </footer>
+
+  <!-- Materialize JavaScript CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+
+  <!-- Lógica en JavaScript -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Elementos del DOM
+      const userForm = document.getElementById('user-form');
+      const userIdInput = document.getElementById('user-id');
+      const nombreInput = document.getElementById('nombre');
+      const correoInput = document.getElementById('correo');
+      const telefonoInput = document.getElementById('telefono');
+      const btnSubmit = document.getElementById('btn-submit');
+      const btnCancel = document.getElementById('btn-cancel');
+      const formTitle = document.getElementById('form-title');
+      const tableBody = document.getElementById('users-table-body');
+      const emptyMessage = document.getElementById('empty-message');
+
+      // Clave para guardar en LocalStorage
+      const STORAGE_KEY = 'landing_usuarios';
+
+      // Cargar usuarios al iniciar
+      renderUsers();
+
+      // Evento del Formulario (Crear o Modificar)
+      userForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const id = userIdInput.value;
+        const nombre = nombreInput.value.trim();
+        const correo = correoInput.value.trim();
+        const telefono = telefonoInput.value.trim();
+
+        if (!nombre || !correo || !telefono) {
+          M.toast({html: 'Por favor completa todos los campos', classes: 'red rounded'});
+          return;
+        }
+
+        let users = getUsersFromStorage();
+
+        if (id) {
+          // Modo Edición
+          users = users.map(user => user.id === id ? { id, nombre, correo, telefono } : user);
+          M.toast({html: 'Registro actualizado con éxito', classes: 'green rounded'});
+        } else {
+          // Modo Creación
+          const newUser = {
+            id: Date.now().toString(),
+            nombre,
+            correo,
+            telefono
+          };
+          users.push(newUser);
+          M.toast({html: 'Registro guardado en LocalStorage', classes: 'green rounded'});
+        }
+
+        saveUsersToStorage(users);
+        resetForm();
+        renderUsers();
+      });
+
+      // Evento del Botón Cancelar Edición
+      btnCancel.addEventListener('click', resetForm);
+
+      // Función para obtener datos de LocalStorage
+      function getUsersFromStorage() {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+      }
+
+      // Función para guardar datos en LocalStorage
+      function saveUsersToStorage(users) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+      }
+
+      // Función para renderizar los usuarios en la tabla
+      function renderUsers() {
+        const users = getUsersFromStorage();
+        tableBody.innerHTML = '';
+
+        if (users.length === 0) {
+          emptyMessage.style.display = 'block';
+          return;
+        }
+
+        emptyMessage.style.display = 'none';
+
+        users.forEach(user => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${escapeHTML(user.nombre)}</td>
+            <td>${escapeHTML(user.correo)}</td>
+            <td>${escapeHTML(user.telefono)}</td>
+            <td class="center-align">
+              <button class="btn-small waves-effect waves-light blue darken-1 btn-action" onclick="editUser('${user.id}')" title="Editar">
+                <i class="material-icons">edit</i>
+              </button>
+              <button class="btn-small waves-effect waves-light red darken-1 btn-action" onclick="deleteUser('${user.id}')" title="Eliminar">
+                <i class="material-icons">delete</i>
+              </button>
+            </td>
+          `;
+          tableBody.appendChild(row);
+        });
+      }
+
+      // Función para editar un usuario
+      window.editUser = function(id) {
+        const users = getUsersFromStorage();
+        const userToEdit = users.find(u => u.id === id);
+
+        if (userToEdit) {
+          userIdInput.value = userToEdit.id;
+          nombreInput.value = userToEdit.nombre;
+          correoInput.value = userToEdit.correo;
+          telefonoInput.value = userToEdit.telefono;
+
+          // Reactivar estilos visuales de Materialize en los inputs llenos
+          M.updateTextFields();
+
+          // Cambiar interfaz al modo de edición
+          formTitle.innerHTML = '<i class="material-icons left">edit</i>Editar Registro';
+          btnSubmit.innerHTML = 'Actualizar <i class="material-icons right">sync</i>';
+          btnSubmit.classList.replace('teal', 'blue');
+          btnCancel.style.display = 'inline-block';
+        }
+      };
+
+      // Función para eliminar un usuario
+      window.deleteUser = function(id) {
+        if (confirm('¿Estás seguro de que deseas eliminar este registro?')) {
+          let users = getUsersFromStorage();
+          users = users.filter(user => user.id !== id);
+          saveUsersToStorage(users);
+          renderUsers();
+          
+          // Si estamos editando el registro borrado, reseteamos el formulario
+          if (userIdInput.value === id) {
+            resetForm();
+          }
+
+          M.toast({html: 'Registro eliminado', classes: 'orange rounded'});
+        }
+      };
+
+      // Función para reiniciar el formulario
+      function resetForm() {
+        userForm.reset();
+        userIdInput.value = '';
+        formTitle.innerHTML = '<i class="material-icons left">person_add</i>Nuevo Registro';
+        btnSubmit.innerHTML = 'Guardar <i class="material-icons right">send</i>';
+        btnSubmit.classList.replace('blue', 'teal');
+        btnCancel.style.display = 'none';
+        M.updateTextFields();
+      }
+
+      // Prevenir inyección de HTML / XSS básico
+      function escapeHTML(str) {
+        return str.replace(/[&<>'"]/g, 
+          tag => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            "'": '&#39;',
+            '"': '&quot;'
+          }[tag] || tag)
+        );
+      }
+    });
+  </script>
+</body>
+</html>
